@@ -1,5 +1,6 @@
 // Dedicated Client-side Sound Synthesizer and Speech Engine
 import { getSettings } from './settings';
+import { localTTS, cancelLocalTTS } from './tts';
 
 // Keep track of active audio context
 let audioCtx: AudioContext | null = null;
@@ -135,63 +136,66 @@ export const playSound = {
 };
 
 
-// 2. High-fidelity Speech Synthesis for Letter and Word Pronunciations
-export function speak(text: string, lang: 'en' | 'zh' = 'en', onEndCallback?: () => void) {
-  if (!getSettings().ttsEnabled && lang === 'en') {
-    if (onEndCallback) onEndCallback();
-    return;
-  }
+function dispatchTTSStart() { window.dispatchEvent(new CustomEvent('tts-start')); }
+function dispatchTTSEnd() { window.dispatchEvent(new CustomEvent('tts-end')); }
 
+function speakBrowser(text: string, lang: 'en' | 'zh', onEndCallback?: () => void) {
   if (!('speechSynthesis' in window)) {
-    console.warn('Speech synthesis not supported in this browser.');
-    if (onEndCallback) onEndCallback();
+    onEndCallback?.();
     return;
   }
 
-  // Cancel any ongoing speeches
   window.speechSynthesis.cancel();
+  dispatchTTSStart();
 
   const utterance = new SpeechSynthesisUtterance(text);
-  
-  // Set appropriate language locale
+
   if (lang === 'en') {
     utterance.lang = 'en-US';
-    // Let's set a friendly child-like pitch and rate
-    utterance.rate = 0.85; // Speak a bit slower for learning clarity
-    utterance.pitch = 1.25; // Slightly higher pitch (friendlier for kids)
+    utterance.rate = 0.85;
+    utterance.pitch = 1.25;
   } else {
     utterance.lang = 'zh-CN';
     utterance.rate = 0.9;
     utterance.pitch = 1.15;
   }
 
-  // Try to find a premium voice if matches language
   const voices = window.speechSynthesis.getVoices();
-  if (voices && voices.length > 0) {
-    const matchedVoice = voices.find(v => 
-      v.lang.toLowerCase().startsWith(lang.toLowerCase()) && 
+  if (voices.length > 0) {
+    const matchedVoice = voices.find(v =>
+      v.lang.toLowerCase().startsWith(lang.toLowerCase()) &&
       (v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('natural') || v.name.toLowerCase().includes('premium'))
     );
-    if (matchedVoice) {
-      utterance.voice = matchedVoice;
-    }
+    if (matchedVoice) utterance.voice = matchedVoice;
   }
 
-  if (onEndCallback) {
-    utterance.onend = () => {
-      onEndCallback();
-    };
-    utterance.onerror = () => {
-      onEndCallback();
-    };
-  }
+  utterance.onend = () => { dispatchTTSEnd(); onEndCallback?.(); };
+  utterance.onerror = () => { dispatchTTSEnd(); onEndCallback?.(); };
 
   window.speechSynthesis.speak(utterance);
 }
 
+// 2. High-fidelity Speech Synthesis for Letter and Word Pronunciations
+export function speak(text: string, lang: 'en' | 'zh' = 'en', onEndCallback?: () => void) {
+  if (!getSettings().ttsEnabled && lang === 'en') {
+    onEndCallback?.();
+    return;
+  }
+
+  window.speechSynthesis?.cancel();
+
+  if (lang === 'zh') {
+    localTTS(text, lang).then(() => onEndCallback?.());
+    return;
+  }
+
+  cancelLocalTTS();
+  speakBrowser(text, lang, onEndCallback);
+}
+
 // Speak spelling letter by letter
 export function speakSpelling(word: string, onEnd?: () => void) {
-  const letters = word.toUpperCase().split('');
+  const letters = word.toLowerCase().split('');
   let index = 0;
 
   function speakNext() {

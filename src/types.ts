@@ -14,7 +14,7 @@ export interface AlphabetItem {
   };
 }
 
-export type GameMode = 'board' | 'balloons' | 'draw' | 'match';
+export type GameMode = 'board' | 'balloons' | 'draw' | 'match' | 'number';
 
 export interface BalloonState {
   id: number;

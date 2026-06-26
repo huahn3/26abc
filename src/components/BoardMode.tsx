@@ -155,7 +155,11 @@ export default function BoardMode() {
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <button
                     id="standard-voice-read-btn"
-                    onClick={() => speak(`${selectedLetter.letter}. ${selectedLetter.word}. ${selectedLetter.translation}.`, 'en')}
+                    onClick={() => {
+                      speak(selectedLetter.letter.toLowerCase(), 'en');
+                      setTimeout(() => speak(selectedLetter.word, 'en'), 800);
+                      setTimeout(() => speak(selectedLetter.translation, 'zh'), 1600);
+                    }}
                     className="flex flex-col items-center justify-center p-4 bg-emerald-400 text-white font-black rounded-2xl border-b-4 border-emerald-600 hover:translate-y-0.5 active:border-b-0 cursor-pointer gap-1.5 shadow-md active:translate-y-1.5 transition-all text-sm"
                   >
                     <Volume2 className="w-6 h-6 text-white group-hover:scale-110" />

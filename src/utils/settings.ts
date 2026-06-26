@@ -4,6 +4,7 @@ export interface AppSettings {
   characterVoice: boolean;
   wowEnabled: boolean;
   language: 'zh' | 'en';
+  characterSize: 'small' | 'large';
 }
 
 const STORAGE_KEY = 'elsa_settings';
@@ -14,6 +15,7 @@ const defaultSettings: AppSettings = {
   characterVoice: true,
   wowEnabled: false,
   language: 'zh',
+  characterSize: 'large',
 };
 
 function loadSettings(): AppSettings {

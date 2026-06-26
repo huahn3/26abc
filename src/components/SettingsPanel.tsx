@@ -61,6 +61,13 @@ export default function SettingsPanel({ open, onClose }: Props) {
                 onChange={v => setSetting('characterVoice', v)}
               />
               <ToggleRow
+                icon={settings.characterSize === 'large' ? Eye : EyeOff}
+                label="卡片尺寸"
+                note={settings.characterSize === 'large' ? '当前：大卡片' : '当前：小卡片'}
+                checked={settings.characterSize === 'large'}
+                onChange={v => setSetting('characterSize', v ? 'large' : 'small')}
+              />
+              <ToggleRow
                 icon={Globe}
                 label="语言"
                 note={settings.language === 'zh' ? '当前：中文' : '当前：English'}
@@ -80,7 +87,7 @@ export default function SettingsPanel({ open, onClose }: Props) {
             <div className="mt-4 pt-3 border-t border-sky-100 flex justify-center">
               <div className="flex items-center gap-1 text-[10px] text-slate-400">
                 <Snowflake className="w-3 h-3" />
-                <span>26字母益智乐园</span>
+                <span>学习乐园</span>
               </div>
             </div>
           </motion.div>

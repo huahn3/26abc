@@ -28,8 +28,11 @@ interface TracingRecord {
 
 export default function DrawMode() {
   const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [brushColor, setBrushColor] = useState<string>('rainbow');
-  const [lineWidth, setLineWidth] = useState<number>(14);
+  const [brushColor, setBrushColor] = useState<string>(() => localStorage.getItem('draw_brushColor') || '#4b5563');
+  const [lineWidth, setLineWidth] = useState<number>(() => {
+    const saved = localStorage.getItem('draw_lineWidth');
+    return saved ? parseInt(saved) : 20;
+  });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
@@ -241,7 +244,7 @@ export default function DrawMode() {
   };
 
   const handleHearWord = () => {
-    speak(`${activeItem.letter} is for ${activeItem.word}`, 'en');
+    speak(activeItem.word.toLowerCase(), 'en');
   };
 
   // Log completed homework and stamp the layout with confetti sound
@@ -416,6 +419,7 @@ export default function DrawMode() {
                     onClick={() => {
                       playSound.pop();
                       setBrushColor(b.strokeColor);
+                      localStorage.setItem('draw_brushColor', b.strokeColor);
                     }}
                     className={`px-1.5 py-1.5 rounded-lg text-[10px] font-black transition cursor-pointer border-3 relative overflow-hidden text-white flex flex-col items-center justify-center min-h-[44px] leading-tight ${
                       isActive
@@ -452,7 +456,11 @@ export default function DrawMode() {
                 min="6" 
                 max="24" 
                 value={lineWidth}
-                onChange={(e) => setLineWidth(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setLineWidth(v);
+                  localStorage.setItem('draw_lineWidth', String(v));
+                }}
                 className="w-full h-1.5 bg-indigo-50 rounded-lg appearance-none cursor-pointer accent-indigo-500"
               />
               <span className="shrink-0 text-slate-400">粗画笔</span>
