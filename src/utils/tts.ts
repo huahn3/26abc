@@ -1,10 +1,13 @@
-const TTS_ENDPOINT = 'http://localhost:8787/v1/audio/speech';
+import { unduckBGM } from './audioMixer';
+
+const TTS_ENDPOINT = '/v1/audio/speech';
 const CHINESE_VOICE = 'zh-CN-XiaoshuangNeural';
 
 let currentAudio: HTMLAudioElement | null = null;
 let currentAbort: AbortController | null = null;
 
 export function cancelLocalTTS() {
+  let hadActive = !!(currentAudio || currentAbort);
   if (currentAbort) {
     currentAbort.abort();
     currentAbort = null;
@@ -13,6 +16,7 @@ export function cancelLocalTTS() {
     currentAudio.pause();
     currentAudio = null;
   }
+  if (hadActive) unduckBGM();
   window.dispatchEvent(new CustomEvent('tts-end'));
 }
 

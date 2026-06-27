@@ -1,6 +1,7 @@
 // Dedicated Client-side Sound Synthesizer and Speech Engine
 import { getSettings } from './settings';
 import { localTTS, cancelLocalTTS } from './tts';
+import { duckBGM, unduckBGM } from './audioMixer';
 
 // Keep track of active audio context
 let audioCtx: AudioContext | null = null;
@@ -19,6 +20,8 @@ function getAudioContext() {
 export const playSound = {
   // Bubbles popping
   pop: () => {
+    duckBGM();
+    setTimeout(() => unduckBGM(), 300);
     try {
       const ctx = getAudioContext();
       const osc = ctx.createOscillator();
@@ -44,6 +47,8 @@ export const playSound = {
 
   // Success chime
   success: () => {
+    duckBGM();
+    setTimeout(() => unduckBGM(), 500);
     try {
       const ctx = getAudioContext();
       const now = ctx.currentTime;
@@ -75,6 +80,8 @@ export const playSound = {
 
   // Correct match bell
   bell: () => {
+    duckBGM();
+    setTimeout(() => unduckBGM(), 500);
     try {
       const ctx = getAudioContext();
       const osc = ctx.createOscillator();
@@ -94,6 +101,8 @@ export const playSound = {
 
   // Failure/wrong choice sound
   error: () => {
+    duckBGM();
+    setTimeout(() => unduckBGM(), 400);
     try {
       const ctx = getAudioContext();
       const osc = ctx.createOscillator();
@@ -115,6 +124,8 @@ export const playSound = {
 
   // Drawing swoosh indicator
   draw: () => {
+    duckBGM();
+    setTimeout(() => unduckBGM(), 200);
     try {
       const ctx = getAudioContext();
       const osc = ctx.createOscillator();
@@ -175,6 +186,11 @@ function speakBrowser(text: string, lang: 'en' | 'zh', onEndCallback?: () => voi
   window.speechSynthesis.speak(utterance);
 }
 
+function doneSpeaking(onEnd?: () => void) {
+  unduckBGM();
+  onEnd?.();
+}
+
 // 2. High-fidelity Speech Synthesis for Letter and Word Pronunciations
 export function speak(text: string, lang: 'en' | 'zh' = 'en', onEndCallback?: () => void) {
   if (!getSettings().ttsEnabled && lang === 'en') {
@@ -182,15 +198,17 @@ export function speak(text: string, lang: 'en' | 'zh' = 'en', onEndCallback?: ()
     return;
   }
 
+  duckBGM();
   window.speechSynthesis?.cancel();
 
   if (lang === 'zh') {
-    localTTS(text, lang).then(() => onEndCallback?.());
+    localTTS(text, lang).then(() => doneSpeaking(onEndCallback));
     return;
   }
 
   cancelLocalTTS();
-  speakBrowser(text, lang, onEndCallback);
+  const wrappedCallback = onEndCallback ? () => doneSpeaking(onEndCallback) : () => doneSpeaking();
+  speakBrowser(text, lang, wrappedCallback);
 }
 
 // Speak spelling letter by letter

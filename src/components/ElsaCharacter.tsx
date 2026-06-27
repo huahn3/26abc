@@ -4,11 +4,11 @@ import { Sparkles, Snowflake, Heart, AlertCircle } from 'lucide-react';
 import FrameAnimator, { elsaAnimations } from './FrameAnimator';
 import { useSettings } from '../contexts/SettingsContext';
 import { getSettings } from '../utils/settings';
+import { duckBGM, unduckBGM } from '../utils/audioMixer';
 
 type ElsaState = 'idle' | 'success' | 'wrong';
 
 const idleAudioHiSrc = '/vioce/嗨.mp3';
-const idleAudioWOWSrc = '/vioce/哇哦.mp3';
 const successAudioSrc = '/vioce/太棒了.mp3';
 const wrongAudioSrc = '/vioce/要加油.mp3';
 
@@ -16,7 +16,9 @@ function playAudio(src: string) {
   try {
     const audio = new Audio(src);
     audio.volume = 0.8;
-    audio.play().catch(() => { });
+    duckBGM();
+    audio.onended = () => unduckBGM();
+    audio.play().catch(() => unduckBGM());
   } catch { }
 }
 
@@ -33,7 +35,7 @@ export default function ElsaCharacter() {
   const [ttsActive, setTTSActive] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const hiPlayedRef = useRef(false);
-  const wowPlayedRef = useRef(false);
+  const hiOncePlayedRef = useRef(false);
   const elsaStateRef = useRef(elsaState);
   elsaStateRef.current = elsaState;
   const settingsRef = useRef(settings);
@@ -99,19 +101,13 @@ export default function ElsaCharacter() {
 
   const handleFrame = useCallback((frame: number) => {
     if (elsaStateRef.current !== 'idle') return;
-    if (frame === 0) {
-      hiPlayedRef.current = false;
-      wowPlayedRef.current = false;
-    }
-    if (!wowPlayedRef.current && frame >= 18 && frame <= 38) {
-      wowPlayedRef.current = true;
-      if (settingsRef.current.characterVoice && settingsRef.current.wowEnabled) {
-        playAudio(idleAudioWOWSrc);
-      }
-    }
+    if (frame === 0) hiPlayedRef.current = false;
     if (!hiPlayedRef.current && frame >= 101) {
       hiPlayedRef.current = true;
-      if (settingsRef.current.characterVoice) {
+      if (!settingsRef.current.characterVoice) return;
+      const shouldPlay = !hiOncePlayedRef.current || settingsRef.current.hiEnabled;
+      if (shouldPlay) {
+        hiOncePlayedRef.current = true;
         playAudio(idleAudioHiSrc);
       }
     }

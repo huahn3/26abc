@@ -25,11 +25,6 @@ export async function getAIHint(
   question: MathQuestion,
   wrongAnswer?: number | string,
 ): Promise<string | null> {
-  if (!apiKey) {
-    try {
-      apiKey = import.meta.env.VITE_AGNES_API_KEY || '';
-    } catch {}
-  }
   if (!apiKey) return null;
 
   const desc = buildQuestionDesc(question);

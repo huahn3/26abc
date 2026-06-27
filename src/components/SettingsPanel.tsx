@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Settings, X, Eye, EyeOff, Volume2, VolumeX, Mic, MicOff, Sparkles, Snowflake, Globe } from 'lucide-react';
+import { Settings, X, Eye, EyeOff, Volume2, VolumeX, Mic, MicOff, Sparkles, Snowflake, Globe, Music } from 'lucide-react';
 import { useSettings } from '../contexts/SettingsContext';
+import { setBGMEnabled } from '../utils/audioMixer';
 
 interface Props {
   open: boolean;
@@ -68,6 +69,16 @@ export default function SettingsPanel({ open, onClose }: Props) {
                 onChange={v => setSetting('characterSize', v ? 'large' : 'small')}
               />
               <ToggleRow
+                icon={Music}
+                label="背景音乐"
+                note={settings.bgmEnabled ? '已开启' : '已关闭'}
+                checked={settings.bgmEnabled}
+                onChange={v => {
+                  setSetting('bgmEnabled', v);
+                  setBGMEnabled(v);
+                }}
+              />
+              <ToggleRow
                 icon={Globe}
                 label="语言"
                 note={settings.language === 'zh' ? '当前：中文' : '当前：English'}
@@ -76,10 +87,10 @@ export default function SettingsPanel({ open, onClose }: Props) {
               />
               <ToggleRow
                 icon={Sparkles}
-                label="哇哦音效"
-                note="待机时的哇哦声"
-                checked={settings.wowEnabled}
-                onChange={v => setSetting('wowEnabled', v)}
+                label="嗨音效"
+                note="关闭后刷新只播一次"
+                checked={settings.hiEnabled}
+                onChange={v => setSetting('hiEnabled', v)}
                 disabled={!settings.characterVoice}
               />
             </div>

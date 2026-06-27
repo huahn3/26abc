@@ -12,12 +12,17 @@ import { SettingsProvider } from './contexts/SettingsContext';
 import { GameMode } from './types';
 import { speak, playSound } from './utils/audio';
 import { t } from './utils/lang';
+import { getSettings, updateSettings } from './utils/settings';
+import { setBGMEnabled, setBGMMode, setBGMVolume } from './utils/audioMixer';
 
 export default function App() {
   const [activeMode, setActiveMode] = useState<GameMode>('board');
   const [hasWelcomed, setHasWelcomed] = useState<boolean>(false);
   const [isAppLocked, setIsAppLocked] = useState<boolean>(false);
-  const [settingsOpen, setSettingsOpen] = useState(false); // Engaged by default for stationary iPad experience
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showBGMPrompt, setShowBGMPrompt] = useState(true);
+  const [bgmEnabled, setBgmEnabledLocal] = useState(false);
+  const [bgmVolume, setBgmVolume] = useState(20);
 
   // Greet children nicely upon starting the applet
   useEffect(() => {
@@ -67,6 +72,7 @@ export default function App() {
   const handleModeChange = (mode: GameMode) => {
     playSound.pop();
     setActiveMode(mode);
+    setBGMMode(mode);
 
     // Speak mode intro
     const modeTexts: Record<string, [string, string]> = {
@@ -133,26 +139,38 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  id="speak-welcome-btn"
-                  onClick={handleWelcomeSpeech}
-                  className="flex items-center gap-0.5 bg-amber-100 hover:bg-amber-150 text-amber-800 border border-amber-200 font-extrabold px-1.5 py-0 rounded-full transition duration-150 cursor-pointer text-[8px] leading-tight"
-                >
-                  <Volume2 className="w-2.5 h-2.5 text-amber-600" />
-                  <span>中文</span>
-                </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={bgmVolume}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setBgmVolume(v);
+                    setBGMVolume(v / 100);
+                  }}
+                  className="w-12 sm:w-16 h-1 accent-emerald-500 cursor-pointer"
+                />
 
                 <button
                   onClick={() => {
-                    playSound.success();
-                    const { text: enjoyText, lang: enjoyLang } = t("让我们一起快乐学英语吧！", "Let's enjoy learning English!");
-                    speak(enjoyText, enjoyLang);
+                    if (bgmEnabled) {
+                      setBGMEnabled(false);
+                      setBgmEnabledLocal(false);
+                    } else {
+                      setBGMEnabled(true);
+                      setBgmEnabledLocal(true);
+                    }
                   }}
-                  className="w-6 h-6 sm:w-7 sm:h-7 bg-indigo-500 hover:bg-indigo-600 rounded-full text-white flex items-center justify-center text-xs shadow-sm border-b border-indigo-700 active:border-b-0 cursor-pointer transition-all"
-                  title="欢笑音效"
+                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs shadow-sm border-b active:border-b-0 cursor-pointer transition-all ${
+                    bgmEnabled
+                      ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-700'
+                      : 'bg-slate-200 hover:bg-slate-300 text-slate-400 border-slate-300'
+                  }`}
+                  title={bgmEnabled ? '关闭背景音乐' : '开启背景音乐'}
                 >
-                  🎉
+                  {bgmEnabled ? '🎵' : '🔇'}
                 </button>
               </div>
             </header>
@@ -258,6 +276,48 @@ export default function App() {
         </motion.button>
 
         <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+        {/* BGM user-gesture prompt (required by modern browsers every refresh) */}
+        {showBGMPrompt && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ y: 20 }}
+              animate={{ y: 0 }}
+              className="bg-white/95 rounded-3xl shadow-2xl border border-sky-100 px-8 py-6 flex flex-col items-center gap-4 max-w-xs"
+            >
+              <span className="text-4xl">🎵</span>
+              <p className="text-sm font-black text-slate-700 text-center">
+                {getSettings().bgmEnabled ? '点击播放背景音乐' : '开启背景音乐'}
+              </p>
+              <p className="text-[11px] text-slate-400 text-center -mt-2">让学习更有乐趣</p>
+              <button
+                onClick={() => {
+                  updateSettings({ bgmEnabled: true });
+                  setBGMEnabled(true);
+                  setBgmEnabledLocal(true);
+                  setShowBGMPrompt(false);
+                }}
+                className="w-full py-2.5 bg-sky-500 text-white text-sm font-black rounded-xl hover:bg-sky-600 transition shadow-md active:scale-95"
+              >
+                {getSettings().bgmEnabled ? '播放音乐' : '开启音乐'}
+              </button>
+              <button
+                onClick={() => {
+                  updateSettings({ bgmEnabled: false });
+                  setBgmEnabledLocal(false);
+                  setShowBGMPrompt(false);
+                }}
+                className="w-full py-2 text-slate-400 text-xs font-black rounded-xl hover:bg-slate-50 transition active:scale-95"
+              >
+                不用了
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
       </div>
     </SettingsProvider>
   );

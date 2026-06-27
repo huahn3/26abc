@@ -2,9 +2,10 @@ export interface AppSettings {
   showCharacter: boolean;
   ttsEnabled: boolean;
   characterVoice: boolean;
-  wowEnabled: boolean;
+  hiEnabled: boolean;
   language: 'zh' | 'en';
   characterSize: 'small' | 'large';
+  bgmEnabled: boolean;
 }
 
 const STORAGE_KEY = 'elsa_settings';
@@ -13,9 +14,10 @@ const defaultSettings: AppSettings = {
   showCharacter: true,
   ttsEnabled: true,
   characterVoice: true,
-  wowEnabled: false,
+  hiEnabled: false,
   language: 'zh',
   characterSize: 'large',
+  bgmEnabled: false,
 };
 
 function loadSettings(): AppSettings {
